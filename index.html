@@ -252,6 +252,41 @@
                     </div>
                 </div>
 
+                <div class="border-t border-white/10 pt-6 mt-4">
+                    <label class="block text-sm font-semibold text-schoolGold mb-1">Partisi Waktu (Centang untuk Kelompok 1)</label>
+                    <p class="text-xs text-gray-400 mb-4">Kelas yang tidak dicentang otomatis masuk ke Kelompok 2. (Waktu ujian tiap kelompok bisa dibedakan)</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-black/30 p-3 rounded border border-white/10">
+                            <h4 class="text-green-400 font-bold text-xs mb-2 border-b border-green-500/30 pb-1">SD (Kelompok 1)</h4>
+                            <div class="flex flex-wrap gap-3">
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sd" value="1" checked> Kls 1</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sd" value="2" checked> Kls 2</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sd" value="3" checked> Kls 3</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sd" value="4"> Kls 4</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sd" value="5"> Kls 5</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sd" value="6"> Kls 6</label>
+                            </div>
+                        </div>
+                        <div class="bg-black/30 p-3 rounded border border-white/10">
+                            <h4 class="text-blue-400 font-bold text-xs mb-2 border-b border-blue-500/30 pb-1">SMP (Kelompok 1)</h4>
+                            <div class="flex flex-wrap gap-3">
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-smp" value="7" checked> Kls 7</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-smp" value="8" checked> Kls 8</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-smp" value="9"> Kls 9</label>
+                            </div>
+                        </div>
+                        <div class="bg-black/30 p-3 rounded border border-white/10">
+                            <h4 class="text-red-400 font-bold text-xs mb-2 border-b border-red-500/30 pb-1">SMA (Kelompok 1)</h4>
+                            <div class="flex flex-wrap gap-3">
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sma" value="10" checked> Kls 10</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sma" value="11" checked> Kls 11</label>
+                                <label class="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" class="cyber-checkbox part-sma" value="12"> Kls 12</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <button type="submit" class="w-full bg-schoolGold hover:bg-neonGold text-schoolBlue font-black tracking-widest py-3 px-4 rounded-lg transition duration-300 shadow-neon hover:shadow-neon-hover mt-4 uppercase">
                     Pilih Kelas & Ujian &rarr;
                 </button>
@@ -705,10 +740,9 @@
 
         function getKelompokKelas(lvl, r) {
             let num = parseInt(r.match(/\d+/)[0]);
-            if (lvl === 'SD') return (num >= 5) ? 'atas' : 'bawah'; 
-            if (lvl === 'SMP') return (num === 9) ? 'atas' : 'bawah'; 
-            if (lvl === 'SMA') return (num === 12) ? 'atas' : 'bawah'; 
-            return 'bawah';
+            let partitions = savedSetupData.partitions || { SD: [1,2,3,4], SMP: [7,8], SMA: [10,11] }; // Fallback lama
+            let klp1 = partitions[lvl] || [];
+            return klp1.includes(num) ? 'bawah' : 'atas';
         }
 
         function getSafeDuration(obj) {
@@ -913,6 +947,14 @@
             savedSetupData.ketua = document.getElementById('ketua-pelaksana').value;
             savedSetupData.tglMulai = document.getElementById('tgl-mulai').value;
             savedSetupData.tglSelesai = document.getElementById('tgl-selesai').value;
+            
+            // Simpan state partisi kelompok
+            savedSetupData.partitions = {
+                SD: Array.from(document.querySelectorAll('.part-sd:checked')).map(cb => parseInt(cb.value)),
+                SMP: Array.from(document.querySelectorAll('.part-smp:checked')).map(cb => parseInt(cb.value)),
+                SMA: Array.from(document.querySelectorAll('.part-sma:checked')).map(cb => parseInt(cb.value))
+            };
+
             excludedDates = []; 
             hideAll(); 
             secDashboard.classList.remove('hidden');
@@ -1462,22 +1504,18 @@
                     }
                 }
 
-                let rombelsBawah = []; let rombelsAtas = [];
-                let thBawahText = "WAKTU"; let thAtasText = "WAKTU";
+                let partitions = savedSetupData.partitions || { SD: [1,2,3,4], SMP: [7,8], SMA: [10,11] };
+                let klp1 = partitions[level] || [];
+                
+                let rombelsBawah = allRombels.filter(r => klp1.includes(parseInt(r.match(/\d+/)[0])));
+                let rombelsAtas = allRombels.filter(r => !klp1.includes(parseInt(r.match(/\d+/)[0])));
+                
+                let allClasses = Array.from(new Set(allRombels.map(r => parseInt(r.match(/\d+/)[0])))).sort((a,b)=>a-b);
+                let klp1Active = allClasses.filter(c => klp1.includes(c));
+                let klp2Active = allClasses.filter(c => !klp1.includes(c));
 
-                if (level === 'SD') {
-                    rombelsBawah = allRombels.filter(r => parseInt(r.match(/\d+/)[0]) <= 4);
-                    rombelsAtas = allRombels.filter(r => parseInt(r.match(/\d+/)[0]) >= 5);
-                    thBawahText = "WAKTU KELAS 1-4"; thAtasText = "WAKTU KELAS 5-6";
-                } else if (level === 'SMP') {
-                    rombelsBawah = allRombels.filter(r => parseInt(r.match(/\d+/)[0]) <= 8);
-                    rombelsAtas = allRombels.filter(r => parseInt(r.match(/\d+/)[0]) === 9);
-                    thBawahText = "WAKTU KELAS 7-8"; thAtasText = "WAKTU KELAS 9";
-                } else if (level === 'SMA') {
-                    rombelsBawah = allRombels.filter(r => parseInt(r.match(/\d+/)[0]) <= 11);
-                    rombelsAtas = allRombels.filter(r => parseInt(r.match(/\d+/)[0]) === 12);
-                    thBawahText = "WAKTU KELAS 10-11"; thAtasText = "WAKTU KELAS 12";
-                }
+                let thBawahText = klp1Active.length > 0 ? `WAKTU KELAS ${klp1Active.join(', ')}` : "WAKTU";
+                let thAtasText = klp2Active.length > 0 ? `WAKTU KELAS ${klp2Active.join(', ')}` : "WAKTU";
 
                 let color = level === 'SD' ? 'green' : (level === 'SMP' ? 'blue' : 'red');
 
@@ -1978,10 +2016,13 @@
         window.openEditorWaktu = function(lvl) {
             document.getElementById('edit-waktu-lvl').value = lvl;
             
-            let txtBawah = "Kelas Bawah"; let txtAtas = "Kelas Atas";
-            if(lvl === 'SD') { txtBawah = "Kelas 1-4"; txtAtas = "Kelas 5-6"; }
-            if(lvl === 'SMP') { txtBawah = "Kelas 7-8"; txtAtas = "Kelas 9"; }
-            if(lvl === 'SMA') { txtBawah = "Kelas 10-11"; txtAtas = "Kelas 12"; }
+            let partitions = savedSetupData.partitions || { SD: [1,2,3,4], SMP: [7,8], SMA: [10,11] };
+            let klp1 = partitions[lvl] || [];
+            let allPossible = lvl === 'SD' ? [1,2,3,4,5,6] : (lvl === 'SMP' ? [7,8,9] : [10,11,12]);
+            let klp2 = allPossible.filter(c => !klp1.includes(c));
+            
+            let txtBawah = klp1.length > 0 ? `Kelas ${klp1.join(', ')}` : "Kelompok 1";
+            let txtAtas = klp2.length > 0 ? `Kelas ${klp2.join(', ')}` : "Kelompok 2";
             
             document.getElementById('opt-kelompok-bawah').innerText = txtBawah;
             document.getElementById('opt-kelompok-atas').innerText = txtAtas;
