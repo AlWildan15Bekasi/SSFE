@@ -340,7 +340,10 @@ Simpan & Setujui Jadwal
 <div class="admin-only control-panels-wrapper grid grid-cols-1 md:grid-cols-2 gap-6 mt-12 no-print">
 <!-- PANEL STANDBY -->
 <div class="glass-panel p-6 rounded-xl border-t-2 border-green-400">
-<h3 class="text-lg font-bold text-green-400 mb-4 flex items-center uppercase">Standby Radar (Cek Guru Kosong)</h3>
+<div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+<h3 class="text-lg font-bold text-green-400 flex items-center uppercase">Standby Radar (Cek Guru Kosong)</h3>
+<button onclick="exportStandbyPDF()" class="bg-red-600 hover:bg-red-500 text-white font-bold py-1.5 px-3 rounded text-xs uppercase tracking-wider shadow transition flex items-center gap-1">📄 Export PDF</button>
+</div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
 <select id="cek-hari" class="w-full p-2 rounded futuristic-input text-sm filter-hari"></select>
 <select id="cek-sesi" class="w-full p-2 rounded futuristic-input text-sm filter-sesi"></select>
@@ -351,7 +354,10 @@ Simpan & Setujui Jadwal
 </div>
 <!-- PANEL TRACKER -->
 <div class="glass-panel p-6 rounded-xl border-t-2 border-schoolGold">
-<h3 class="text-lg font-bold text-schoolGold mb-4 flex items-center uppercase">Personal Tracker (Cek Jadwal Pribadi)</h3>
+<div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+<h3 class="text-lg font-bold text-schoolGold flex items-center uppercase">Personal Tracker (Cek Jadwal Pribadi)</h3>
+<button onclick="exportPersonalPDF()" class="bg-red-600 hover:bg-red-500 text-white font-bold py-1.5 px-3 rounded text-xs uppercase tracking-wider shadow transition flex items-center gap-1">📄 Export PDF</button>
+</div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
 <select id="cek-personal-hari" class="w-full p-2 rounded futuristic-input text-sm filter-hari"></select>
 <select id="cek-personal-guru" class="w-full p-2 rounded futuristic-input text-sm teacher-dropdown"></select>
@@ -380,7 +386,10 @@ Simpan & Setujui Jadwal
 </div>
 <!-- PANEL WORKLOAD -->
 <div class="glass-panel p-6 rounded-xl border-t-2 border-purple-400 md:col-span-2">
-<h3 class="text-lg font-bold text-purple-400 mb-4 flex items-center uppercase text-center">Workload Analytics (Beban Kerja Sesi)</h3>
+<div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+<h3 class="text-lg font-bold text-purple-400 flex items-center uppercase">Workload Analytics (Beban Kerja Sesi)</h3>
+<button onclick="exportWorkloadPDF()" class="bg-red-600 hover:bg-red-500 text-white font-bold py-1.5 px-3 rounded text-xs uppercase tracking-wider shadow transition flex items-center gap-1">📄 Export PDF</button>
+</div>
 <div id="rekap-sesi-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
 </div>
 </div>
@@ -2457,10 +2466,195 @@ htmlContent += `</tbody></table>`;
 htmlContent += `<div style="margin-top: 50px; text-align: right; font-size: 14px;"><p>Bekasi, ....................................</p><p>Divisi Penjadwalan,</p><br><br><br><br><p style="text-decoration: underline; font-weight: bold;">________________________</p></div>`;
 document.getElementById('rekap-pdf-content').innerHTML = htmlContent;
 const element = document.getElementById('rekap-pdf-content');
-const opt = { margin: 1, filename: `Rekap_Pengganti_${hari}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+const opt = { margin: 1, filename: `Rekap_Pengganti_${hari}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
 html2pdf().set(opt).from(element).save();
 closeModal('modal-rekap-pdf');
 }
+function buildPdfKop(judul, subInfoHtml) {
+const thn = savedSetupData.thn || "2025/2026";
+return `
+<div style="text-align: center; margin-bottom: 18px; border-bottom: 3px solid #000; padding-bottom: 12px; position: relative; min-height: 62px;">
+<img src="https://i.ibb.co.com/27J08HWy/favicon.png" crossorigin="anonymous" alt="Logo" style="position: absolute; left: 0; top: 0; height: 56px; object-fit: contain;">
+<h1 style="font-size: 16px; font-weight: bold; margin: 0; text-transform: uppercase;">${judul}</h1>
+<h2 style="font-size: 14px; font-weight: bold; margin: 3px 0; text-transform: uppercase;">AL WILDAN ISLAMIC SCHOOL 15 BEKASI</h2>
+<p style="font-size: 12px; font-weight: bold; margin: 2px 0;">TAHUN AJARAN ${thn}</p>
+</div>
+${subInfoHtml}`;
+}
+function buildPdfSignature() {
+const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+return `
+<div style="margin-top: 28px; text-align: right; font-size: 12px; page-break-inside: avoid; break-inside: avoid;">
+<p style="margin: 0;">Bekasi, ${todayStr}</p>
+<p style="margin: 4px 0 54px 0;">Divisi Penjadwalan,</p>
+<p style="margin: 0; font-weight: bold; text-decoration: underline;">________________________</p>
+</div>`;
+}
+function exportCustomPDF(innerHtml, filename) {
+if (typeof html2pdf === 'undefined') {
+showToast("Library html2pdf belum termuat. Periksa koneksi internet.", true);
+return;
+}
+showToast("Menyiapkan dokumen PDF...", false);
+const wrapperHtml = `
+<div style="background: #ffffff; color: #000000; padding: 8px 10px; font-family: Arial, sans-serif; font-size: 11px;">
+<style>
+table.pdf-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; }
+table.pdf-tbl th, table.pdf-tbl td { border: 1px solid #000; padding: 6px 8px; text-align: center; vertical-align: middle; }
+table.pdf-tbl th { background-color: #e5e7eb; font-weight: bold; text-transform: uppercase; }
+table.pdf-tbl td.text-left { text-align: left; }
+table.pdf-tbl thead { display: table-header-group; }
+table.pdf-tbl tr { page-break-inside: avoid; break-inside: avoid; }
+</style>
+${innerHtml}
+</div>`;
+const opt = {
+margin: [10, 10, 10, 10],
+filename: filename,
+image: { type: 'jpeg', quality: 0.98 },
+html2canvas: { scale: 2, useCORS: true },
+jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+};
+html2pdf().set(opt).from(wrapperHtml).save().then(() => {
+showToast("✅ PDF berhasil diunduh!");
+}).catch(err => {
+console.error(err);
+showToast("Gagal membuat PDF.", true);
+});
+}
+window.exportStandbyPDF = function() {
+const h = document.getElementById('cek-hari').value;
+const s = parseInt(document.getElementById('cek-sesi').value);
+if (!h || !s) { showToast("Pilih Hari dan Sesi terlebih dahulu di Standby Radar!", true); return; }
+const free = getFreeGurus(h, s);
+const infoHtml = `
+<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6;">
+<div><strong>Hari / Tanggal :</strong> ${h}</div>
+<div><strong>Sesi Ujian :</strong> Sesi ${s}</div>
+<div><strong>Total Guru Standby :</strong> ${free.length} Orang</div>
+</div>`;
+let bodyHtml = '';
+if (free.length === 0) {
+bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0;">Tidak ada guru kosong / standby pada hari dan sesi ini.</p>`;
+} else {
+bodyHtml = `<table class="pdf-tbl">
+<thead><tr><th style="width: 36px;">No</th><th>Nama Guru</th><th style="width: 75px;">Jenjang</th><th style="width: 155px;">Status</th><th style="width: 90px;">Keterangan</th></tr></thead>
+<tbody>
+${free.map((item, idx) => `<tr>
+<td>${idx + 1}</td>
+<td class="text-left" style="font-weight: bold;">${item.guru.Nama_Guru}</td>
+<td>${item.guru.Jenjang_Diajar || '-'}</td>
+<td>${item.isDedicated ? 'Wali / Dedicated (Bebas Tugas)' : 'Standby Reguler'}</td>
+<td></td>
+</tr>`).join('')}
+</tbody></table>`;
+}
+const safeFile = `Standby_Radar_${h.replace(/[^a-zA-Z0-9]+/g, '_')}_Sesi_${s}.pdf`;
+exportCustomPDF(buildPdfKop('DAFTAR GURU STANDBY (KOSONG)', infoHtml) + bodyHtml + buildPdfSignature(), safeFile);
+};
+window.exportPersonalPDF = function() {
+const h = document.getElementById('cek-personal-hari').value;
+const g = document.getElementById('cek-personal-guru').value;
+if (!g) { showToast("Pilih Guru terlebih dahulu di Personal Tracker!", true); return; }
+const targetDays = h ? [h] : availableDays;
+let list = [];
+targetDays.forEach(hari => {
+['SD', 'SMP', 'SMA'].forEach(lvl => {
+if (currentScheduleData[hari]?.[lvl]) {
+currentScheduleData[hari][lvl].sessions.forEach(sesi => {
+if (sesi.type === 'sesi' && sesi.pengawas) {
+for (let r in sesi.pengawas) {
+if (Array.isArray(sesi.pengawas[r]) && sesi.pengawas[r].includes(g)) {
+let w = getKelompokKelas(lvl, r) === 'bawah' ? (sesi.waktu_bawah || sesi.waktu || '-') : (sesi.waktu_atas || sesi.waktu || '-');
+list.push({ hari: hari, jam: sesi.jam, waktu: w, lvl: lvl, rombel: r, mapel: sesi.mapelUtama[r] || '-' });
+}
+}
+}
+});
+}
+});
+});
+const guruObj = masterGurus.find(x => x.Nama_Guru === g);
+const infoHtml = `
+<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6;">
+<div><strong>Nama Pengawas :</strong> ${g} ${guruObj && guruObj.Jenjang_Diajar ? `(${guruObj.Jenjang_Diajar})` : ''}</div>
+<div><strong>Cakupan Hari :</strong> ${h || 'Seluruh Hari Ujian'}</div>
+<div><strong>Total Tugas Mengawas :</strong> ${list.length} Sesi</div>
+</div>`;
+let bodyHtml = '';
+if (list.length === 0) {
+bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0;">Bebas Tugas (Tidak ada jadwal mengawas pada periode yang dipilih).</p>`;
+} else {
+bodyHtml = `<table class="pdf-tbl">
+<thead><tr><th style="width: 32px;">No</th><th>Hari, Tanggal</th><th style="width: 48px;">Sesi</th><th style="width: 110px;">Waktu</th><th style="width: 56px;">Jenjang</th><th style="width: 90px;">Kelas / Rombel</th><th>Mata Pelajaran</th></tr></thead>
+<tbody>
+${list.map((x, idx) => `<tr>
+<td>${idx + 1}</td>
+<td class="text-left">${x.hari}</td>
+<td>${x.jam}</td>
+<td>${x.waktu}</td>
+<td>${x.lvl}</td>
+<td><strong>${x.rombel}</strong></td>
+<td class="text-left">${x.mapel}</td>
+</tr>`).join('')}
+</tbody></table>`;
+}
+const safeGuru = g.replace(/[^a-zA-Z0-9]+/g, '_');
+const safeFile = h ? `Jadwal_Pribadi_${safeGuru}_${h.replace(/[^a-zA-Z0-9]+/g, '_')}.pdf` : `Jadwal_Pribadi_${safeGuru}_Lengkap.pdf`;
+exportCustomPDF(buildPdfKop('JADWAL PENGAWAS UJIAN PRIBADI', infoHtml) + bodyHtml + buildPdfSignature(), safeFile);
+};
+window.exportWorkloadPDF = function() {
+let counts = {};
+dummyTeachers.forEach(t => counts[t] = 0);
+if (savedSetupData.ketua) delete counts[savedSetupData.ketua];
+for (let h in currentScheduleData) {
+if (h === 'replacements') continue;
+for (let l in currentScheduleData[h]) {
+if (currentScheduleData[h][l]) {
+currentScheduleData[h][l].sessions.forEach(s => {
+if (s.type === 'sesi' && s.pengawas) {
+for (let r in s.pengawas) {
+if (s.pengawas[r]) {
+s.pengawas[r].forEach(g => { if (counts[g] !== undefined) counts[g]++; });
+}
+}
+}
+});
+}
+}
+}
+let sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+if (sorted.length === 0) { showToast("Belum ada data beban kerja untuk diekspor.", true); return; }
+let totalSesi = sorted.reduce((acc, t) => acc + counts[t], 0);
+let avgSesi = (totalSesi / sorted.length).toFixed(1);
+let maxSesi = counts[sorted[0]];
+let minSesi = counts[sorted[sorted.length - 1]];
+const infoHtml = `
+<div style="margin-bottom: 12px; font-size: 12px; display: flex; justify-content: space-between; border: 1px solid #000; padding: 8px 12px; background: #f8fafc;">
+<div><strong>Total Pengawas:</strong> ${sorted.length} Orang</div>
+<div><strong>Total Penugasan:</strong> ${totalSesi} Sesi</div>
+<div><strong>Rata-rata:</strong> ${avgSesi} Sesi/Guru</div>
+<div><strong>Rentang:</strong> ${minSesi} - ${maxSesi} Sesi</div>
+</div>`;
+const rowsHtml = sorted.map((nama, idx) => {
+let guruObj = masterGurus.find(g => g.Nama_Guru === nama);
+let jenjang = guruObj ? (guruObj.Jenjang_Diajar || '-') : '-';
+return `<tr>
+<td>${idx + 1}</td>
+<td class="text-left" style="font-weight: bold;">${nama}</td>
+<td>${jenjang}</td>
+<td style="font-weight: bold; font-size: 12px;">${counts[nama]}</td>
+<td></td>
+</tr>`;
+}).join('');
+const bodyHtml = `<table class="pdf-tbl">
+<thead><tr><th style="width: 36px;">No</th><th>Nama Guru</th><th style="width: 80px;">Jenjang</th><th style="width: 90px;">Total Sesi</th><th style="width: 110px;">Keterangan</th></tr></thead>
+<tbody>${rowsHtml}</tbody>
+</table>`;
+const thn = (savedSetupData.thn || "2025/2026").replace(/[^a-zA-Z0-9]+/g, '_');
+exportCustomPDF(buildPdfKop('REKAPITULASI BEBAN KERJA PENGAWAS (WORKLOAD)', infoHtml) + bodyHtml + buildPdfSignature(), `Workload_Pengawas_${thn}.pdf`);
+};
 </script>
 </body>
 </html>
