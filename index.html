@@ -2451,43 +2451,58 @@ window.generateRekapPDF = function() {
 const hari = document.getElementById('print-rekap-hari').value;
 if(!hari) { showToast("Pilih hari terlebih dahulu!", true); return; }
 const rekapData = currentScheduleData.replacements ? currentScheduleData.replacements.filter(r => r.hariJadwal === hari) : [];
-let htmlContent = `
-<div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid black; padding-bottom: 15px; position: relative;">
-<img src="https://i.ibb.co.com/27J08HWy/favicon.png" alt="Logo" style="position: absolute; left: 0; top: 0; height: 60px; object-fit: contain;">
-<h1 style="font-size: 24px; font-weight: bold; margin: 0; text-transform: uppercase;">REKAPITULASI PENGAWAS PENGGANTI</h1>
-<h2 style="font-size: 20px; font-weight: bold; margin: 5px 0;">AL WILDAN ISLAMIC SCHOOL 15 BEKASI</h2><p style="font-size: 16px; margin: 5px 0;"><strong>Hari / Tanggal :</strong> ${hari}</p>
+const infoHtml = `
+<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6; color: #000000;">
+<div><strong>Hari / Tanggal :</strong> ${hari}</div>
+<div><strong>Total Pergantian :</strong> ${rekapData.length} Sesi</div>
 </div>`;
-if(rekapData.length === 0) { htmlContent += `<p style="text-align: center; font-style: italic;">Tidak ada pergantian pengawas yang tercatat pada hari ini.</p>`; }
-else {
-htmlContent += `<table style="width: 100%; border-collapse: collapse; font-size: 14px; text-align: center;"><thead><tr style="background-color: #f2f2f2;"><th style="border: 1px solid black; padding: 10px;">SESI</th><th style="border: 1px solid black; padding: 10px;">WAKTU</th><th style="border: 1px solid black; padding: 10px;">KELAS / TINGKAT</th><th style="border: 1px solid black; padding: 10px;">GURU BERHALANGAN</th><th style="border: 1px solid black; padding: 10px;">GURU PENGGANTI</th><th style="border: 1px solid black; padding: 10px; width: 100px;">PARAF</th></tr></thead><tbody>`;
-rekapData.forEach(r => { htmlContent += `<tr><td style="border: 1px solid black; padding: 10px;">${r.sesi}</td><td style="border: 1px solid black; padding: 10px;">${r.waktu}</td><td style="border: 1px solid black; padding: 10px;">${r.rombel}</td><td style="border: 1px solid black; padding: 10px; color: red;">${r.guruKeluar}</td><td style="border: 1px solid black; padding: 10px; color: green; font-weight: bold;">${r.guruMasuk}</td><td style="border: 1px solid black; padding: 10px;"></td></tr>`; });
-htmlContent += `</tbody></table>`;
+const tdStyle = 'border: 1px solid #000000; padding: 6px 8px; text-align: center; vertical-align: middle; color: #000000;';
+const thStyle = 'border: 1px solid #000000; padding: 7px 8px; text-align: center; vertical-align: middle; background-color: #e5e7eb; font-weight: bold; color: #000000; text-transform: uppercase;';
+let bodyHtml = '';
+if(rekapData.length === 0) {
+bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0; color: #000000;">Tidak ada pergantian pengawas yang tercatat pada hari ini.</p>`;
+} else {
+bodyHtml = `<table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; color: #000000;">
+<thead><tr>
+<th style="${thStyle} width: 42px;">SESI</th>
+<th style="${thStyle} width: 105px;">WAKTU</th>
+<th style="${thStyle} width: 95px;">KELAS</th>
+<th style="${thStyle}">GURU BERHALANGAN</th>
+<th style="${thStyle}">GURU PENGGANTI</th>
+<th style="${thStyle} width: 75px;">PARAF</th>
+</tr></thead><tbody>
+${rekapData.map(r => `<tr style="page-break-inside: avoid; break-inside: avoid;">
+<td style="${tdStyle}">${r.sesi}</td>
+<td style="${tdStyle}">${r.waktu}</td>
+<td style="${tdStyle}"><strong>${r.rombel}</strong></td>
+<td style="${tdStyle} text-align: left; color: #b91c1c;">${r.guruKeluar}</td>
+<td style="${tdStyle} text-align: left; color: #15803d; font-weight: bold;">${r.guruMasuk}</td>
+<td style="${tdStyle}"></td>
+</tr>`).join('')}
+</tbody></table>`;
 }
-htmlContent += `<div style="margin-top: 50px; text-align: right; font-size: 14px;"><p>Bekasi, ....................................</p><p>Divisi Penjadwalan,</p><br><br><br><br><p style="text-decoration: underline; font-weight: bold;">________________________</p></div>`;
-document.getElementById('rekap-pdf-content').innerHTML = htmlContent;
-const element = document.getElementById('rekap-pdf-content');
-const opt = { margin: 1, filename: `Rekap_Pengganti_${hari}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
-html2pdf().set(opt).from(element).save();
+const safeFile = `Rekap_Pengganti_${hari.replace(/[^a-zA-Z0-9]+/g, '_')}.pdf`;
 closeModal('modal-rekap-pdf');
+exportCustomPDF(buildPdfKop('REKAPITULASI PENGAWAS PENGGANTI', infoHtml) + bodyHtml + buildPdfSignature(), safeFile);
 }
 function buildPdfKop(judul, subInfoHtml) {
 const thn = savedSetupData.thn || "2025/2026";
 return `
-<div style="text-align: center; margin-bottom: 18px; border-bottom: 3px solid #000; padding-bottom: 12px; position: relative; min-height: 62px;">
-<img src="https://i.ibb.co.com/27J08HWy/favicon.png" crossorigin="anonymous" alt="Logo" style="position: absolute; left: 0; top: 0; height: 56px; object-fit: contain;">
-<h1 style="font-size: 16px; font-weight: bold; margin: 0; text-transform: uppercase;">${judul}</h1>
-<h2 style="font-size: 14px; font-weight: bold; margin: 3px 0; text-transform: uppercase;">AL WILDAN ISLAMIC SCHOOL 15 BEKASI</h2>
-<p style="font-size: 12px; font-weight: bold; margin: 2px 0;">TAHUN AJARAN ${thn}</p>
+<div style="text-align: center; margin-bottom: 16px; border-bottom: 3px solid #000000; padding-bottom: 12px; position: relative; min-height: 62px; color: #000000;">
+<img src="https://alwildan15bekasi.github.io/SSFE/favicon.png" crossorigin="anonymous" onerror="this.style.display='none'" alt="Logo" style="position: absolute; left: 0; top: 0; height: 56px; width: 56px; object-fit: contain;">
+<h1 style="font-size: 16px; font-weight: bold; margin: 0; color: #000000; text-transform: uppercase;">${judul}</h1>
+<h2 style="font-size: 14px; font-weight: bold; margin: 3px 0; color: #000000; text-transform: uppercase;">AL WILDAN ISLAMIC SCHOOL 15 BEKASI</h2>
+<p style="font-size: 12px; font-weight: bold; margin: 2px 0; color: #000000;">TAHUN AJARAN ${thn}</p>
 </div>
 ${subInfoHtml}`;
 }
 function buildPdfSignature() {
 const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 return `
-<div style="margin-top: 28px; text-align: right; font-size: 12px; page-break-inside: avoid; break-inside: avoid;">
-<p style="margin: 0;">Bekasi, ${todayStr}</p>
-<p style="margin: 4px 0 54px 0;">Divisi Penjadwalan,</p>
-<p style="margin: 0; font-weight: bold; text-decoration: underline;">________________________</p>
+<div class="pdf-no-break" style="margin-top: 28px; text-align: right; font-size: 12px; color: #000000; page-break-inside: avoid; break-inside: avoid;">
+<p style="margin: 0; color: #000000;">Bekasi, ${todayStr}</p>
+<p style="margin: 4px 0 54px 0; color: #000000;">Divisi Penjadwalan,</p>
+<div style="display: inline-block; width: 170px; border-bottom: 1.5px solid #000000;"></div>
 </div>`;
 }
 function exportCustomPDF(innerHtml, filename) {
@@ -2496,27 +2511,18 @@ showToast("Library html2pdf belum termuat. Periksa koneksi internet.", true);
 return;
 }
 showToast("Menyiapkan dokumen PDF...", false);
-const wrapperHtml = `
-<div style="background: #ffffff; color: #000000; padding: 8px 10px; font-family: Arial, sans-serif; font-size: 11px;">
-<style>
-table.pdf-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; }
-table.pdf-tbl th, table.pdf-tbl td { border: 1px solid #000; padding: 6px 8px; text-align: center; vertical-align: middle; }
-table.pdf-tbl th { background-color: #e5e7eb; font-weight: bold; text-transform: uppercase; }
-table.pdf-tbl td.text-left { text-align: left; }
-table.pdf-tbl thead { display: table-header-group; }
-table.pdf-tbl tr { page-break-inside: avoid; break-inside: avoid; }
-</style>
-${innerHtml}
-</div>`;
+const container = document.createElement('div');
+container.style.cssText = 'width: 718px; background: #ffffff; color: #000000; padding: 6px; font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.4; box-sizing: border-box;';
+container.innerHTML = innerHtml;
 const opt = {
 margin: [10, 10, 10, 10],
 filename: filename,
 image: { type: 'jpeg', quality: 0.98 },
-html2canvas: { scale: 2, useCORS: true },
+html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.pdf-no-break'] }
 };
-html2pdf().set(opt).from(wrapperHtml).save().then(() => {
+html2pdf().set(opt).from(container).save().then(() => {
 showToast("✅ PDF berhasil diunduh!");
 }).catch(err => {
 console.error(err);
@@ -2529,24 +2535,32 @@ const s = parseInt(document.getElementById('cek-sesi').value);
 if (!h || !s) { showToast("Pilih Hari dan Sesi terlebih dahulu di Standby Radar!", true); return; }
 const free = getFreeGurus(h, s);
 const infoHtml = `
-<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6;">
+<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6; color: #000000;">
 <div><strong>Hari / Tanggal :</strong> ${h}</div>
 <div><strong>Sesi Ujian :</strong> Sesi ${s}</div>
 <div><strong>Total Guru Standby :</strong> ${free.length} Orang</div>
 </div>`;
+const tdStyle = 'border: 1px solid #000000; padding: 6px 8px; text-align: center; vertical-align: middle; color: #000000;';
+const thStyle = 'border: 1px solid #000000; padding: 7px 8px; text-align: center; vertical-align: middle; background-color: #e5e7eb; font-weight: bold; color: #000000; text-transform: uppercase;';
 let bodyHtml = '';
 if (free.length === 0) {
-bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0;">Tidak ada guru kosong / standby pada hari dan sesi ini.</p>`;
+bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0; color: #000000;">Tidak ada guru kosong / standby pada hari dan sesi ini.</p>`;
 } else {
-bodyHtml = `<table class="pdf-tbl">
-<thead><tr><th style="width: 36px;">No</th><th>Nama Guru</th><th style="width: 75px;">Jenjang</th><th style="width: 155px;">Status</th><th style="width: 90px;">Keterangan</th></tr></thead>
+bodyHtml = `<table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; color: #000000;">
+<thead><tr>
+<th style="${thStyle} width: 36px;">No</th>
+<th style="${thStyle}">Nama Guru</th>
+<th style="${thStyle} width: 70px;">Jenjang</th>
+<th style="${thStyle} width: 170px;">Status</th>
+<th style="${thStyle} width: 85px;">Keterangan</th>
+</tr></thead>
 <tbody>
-${free.map((item, idx) => `<tr>
-<td>${idx + 1}</td>
-<td class="text-left" style="font-weight: bold;">${item.guru.Nama_Guru}</td>
-<td>${item.guru.Jenjang_Diajar || '-'}</td>
-<td>${item.isDedicated ? 'Wali / Dedicated (Bebas Tugas)' : 'Standby Reguler'}</td>
-<td></td>
+${free.map((item, idx) => `<tr style="page-break-inside: avoid; break-inside: avoid;">
+<td style="${tdStyle}">${idx + 1}</td>
+<td style="${tdStyle} text-align: left; font-weight: bold;">${item.guru.Nama_Guru}</td>
+<td style="${tdStyle}">${item.guru.Jenjang_Diajar || '-'}</td>
+<td style="${tdStyle}">${item.isDedicated ? 'Wali / Dedicated (Bebas Tugas)' : 'Standby Reguler'}</td>
+<td style="${tdStyle}"></td>
 </tr>`).join('')}
 </tbody></table>`;
 }
@@ -2577,26 +2591,36 @@ list.push({ hari: hari, jam: sesi.jam, waktu: w, lvl: lvl, rombel: r, mapel: ses
 });
 const guruObj = masterGurus.find(x => x.Nama_Guru === g);
 const infoHtml = `
-<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6;">
+<div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6; color: #000000;">
 <div><strong>Nama Pengawas :</strong> ${g} ${guruObj && guruObj.Jenjang_Diajar ? `(${guruObj.Jenjang_Diajar})` : ''}</div>
 <div><strong>Cakupan Hari :</strong> ${h || 'Seluruh Hari Ujian'}</div>
 <div><strong>Total Tugas Mengawas :</strong> ${list.length} Sesi</div>
 </div>`;
+const tdStyle = 'border: 1px solid #000000; padding: 6px 8px; text-align: center; vertical-align: middle; color: #000000;';
+const thStyle = 'border: 1px solid #000000; padding: 7px 8px; text-align: center; vertical-align: middle; background-color: #e5e7eb; font-weight: bold; color: #000000; text-transform: uppercase;';
 let bodyHtml = '';
 if (list.length === 0) {
-bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0;">Bebas Tugas (Tidak ada jadwal mengawas pada periode yang dipilih).</p>`;
+bodyHtml = `<p style="text-align: center; font-style: italic; margin: 20px 0; color: #000000;">Bebas Tugas (Tidak ada jadwal mengawas pada periode yang dipilih).</p>`;
 } else {
-bodyHtml = `<table class="pdf-tbl">
-<thead><tr><th style="width: 32px;">No</th><th>Hari, Tanggal</th><th style="width: 48px;">Sesi</th><th style="width: 110px;">Waktu</th><th style="width: 56px;">Jenjang</th><th style="width: 90px;">Kelas / Rombel</th><th>Mata Pelajaran</th></tr></thead>
+bodyHtml = `<table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; color: #000000;">
+<thead><tr>
+<th style="${thStyle} width: 32px;">No</th>
+<th style="${thStyle}">Hari, Tanggal</th>
+<th style="${thStyle} width: 46px;">Sesi</th>
+<th style="${thStyle} width: 105px;">Waktu</th>
+<th style="${thStyle} width: 56px;">Jenjang</th>
+<th style="${thStyle} width: 85px;">Kelas</th>
+<th style="${thStyle}">Mata Pelajaran</th>
+</tr></thead>
 <tbody>
-${list.map((x, idx) => `<tr>
-<td>${idx + 1}</td>
-<td class="text-left">${x.hari}</td>
-<td>${x.jam}</td>
-<td>${x.waktu}</td>
-<td>${x.lvl}</td>
-<td><strong>${x.rombel}</strong></td>
-<td class="text-left">${x.mapel}</td>
+${list.map((x, idx) => `<tr style="page-break-inside: avoid; break-inside: avoid;">
+<td style="${tdStyle}">${idx + 1}</td>
+<td style="${tdStyle} text-align: left;">${x.hari}</td>
+<td style="${tdStyle}">${x.jam}</td>
+<td style="${tdStyle}">${x.waktu}</td>
+<td style="${tdStyle}">${x.lvl}</td>
+<td style="${tdStyle} font-weight: bold;">${x.rombel}</td>
+<td style="${tdStyle} text-align: left;">${x.mapel}</td>
 </tr>`).join('')}
 </tbody></table>`;
 }
@@ -2631,25 +2655,35 @@ let avgSesi = (totalSesi / sorted.length).toFixed(1);
 let maxSesi = counts[sorted[0]];
 let minSesi = counts[sorted[sorted.length - 1]];
 const infoHtml = `
-<div style="margin-bottom: 12px; font-size: 12px; display: flex; justify-content: space-between; border: 1px solid #000; padding: 8px 12px; background: #f8fafc;">
-<div><strong>Total Pengawas:</strong> ${sorted.length} Orang</div>
-<div><strong>Total Penugasan:</strong> ${totalSesi} Sesi</div>
-<div><strong>Rata-rata:</strong> ${avgSesi} Sesi/Guru</div>
-<div><strong>Rentang:</strong> ${minSesi} - ${maxSesi} Sesi</div>
-</div>`;
+<table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11px; color: #000000; background-color: #f8fafc;">
+<tr>
+<td style="border: 1px solid #000000; padding: 7px 8px; text-align: center;"><strong>Total Pengawas:</strong> ${sorted.length} Orang</td>
+<td style="border: 1px solid #000000; padding: 7px 8px; text-align: center;"><strong>Total Penugasan:</strong> ${totalSesi} Sesi</td>
+<td style="border: 1px solid #000000; padding: 7px 8px; text-align: center;"><strong>Rata-rata:</strong> ${avgSesi} Sesi/Guru</td>
+<td style="border: 1px solid #000000; padding: 7px 8px; text-align: center;"><strong>Rentang:</strong> ${minSesi} - ${maxSesi} Sesi</td>
+</tr>
+</table>`;
+const tdStyle = 'border: 1px solid #000000; padding: 6px 8px; text-align: center; vertical-align: middle; color: #000000;';
+const thStyle = 'border: 1px solid #000000; padding: 7px 8px; text-align: center; vertical-align: middle; background-color: #e5e7eb; font-weight: bold; color: #000000; text-transform: uppercase;';
 const rowsHtml = sorted.map((nama, idx) => {
 let guruObj = masterGurus.find(g => g.Nama_Guru === nama);
 let jenjang = guruObj ? (guruObj.Jenjang_Diajar || '-') : '-';
-return `<tr>
-<td>${idx + 1}</td>
-<td class="text-left" style="font-weight: bold;">${nama}</td>
-<td>${jenjang}</td>
-<td style="font-weight: bold; font-size: 12px;">${counts[nama]}</td>
-<td></td>
+return `<tr style="page-break-inside: avoid; break-inside: avoid;">
+<td style="${tdStyle}">${idx + 1}</td>
+<td style="${tdStyle} text-align: left; font-weight: bold;">${nama}</td>
+<td style="${tdStyle}">${jenjang}</td>
+<td style="${tdStyle} font-weight: bold; font-size: 12px;">${counts[nama]}</td>
+<td style="${tdStyle}"></td>
 </tr>`;
 }).join('');
-const bodyHtml = `<table class="pdf-tbl">
-<thead><tr><th style="width: 36px;">No</th><th>Nama Guru</th><th style="width: 80px;">Jenjang</th><th style="width: 90px;">Total Sesi</th><th style="width: 110px;">Keterangan</th></tr></thead>
+const bodyHtml = `<table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; color: #000000;">
+<thead><tr>
+<th style="${thStyle} width: 36px;">No</th>
+<th style="${thStyle}">Nama Guru</th>
+<th style="${thStyle} width: 80px;">Jenjang</th>
+<th style="${thStyle} width: 90px;">Total Sesi</th>
+<th style="${thStyle} width: 110px;">Keterangan</th>
+</tr></thead>
 <tbody>${rowsHtml}</tbody>
 </table>`;
 const thn = (savedSetupData.thn || "2025/2026").replace(/[^a-zA-Z0-9]+/g, '_');
